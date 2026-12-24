@@ -1,0 +1,35 @@
+steps:
+  # 1. Build a brand-new Docker image specifically for the job
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/weather-pipeline-job:$COMMIT_SHA'
+      - '.'
+
+  # 2. Push the image to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/weather-pipeline-job:$COMMIT_SHA'
+
+  # 3. Deploy (or update) the Cloud Run Job without touching your old Service
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'deploy'
+      - 'weather-pipeline-job'
+      - '--image=us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/weather-pipeline-job:$COMMIT_SHA'
+      - '--region=us-east1'
+      - '--service-account=weather-pipeline-sa@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--set-env-vars=PROJECT_ID=$PROJECT_ID,BUCKET_NAME=${_BUCKET_NAME},BQ_DATASET=weather_monitoring'
+      - '--max-retries=2'
+      - '--task-timeout=10m'
+
+images:
+  - 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/weather-pipeline-job:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
