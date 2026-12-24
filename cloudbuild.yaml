@@ -7,7 +7,7 @@ steps:
       - 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/weather-pipeline-job:$COMMIT_SHA'
       - '.'
 
-  # 2. Push the image to Artifact Registry
+  # 2. Push image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
